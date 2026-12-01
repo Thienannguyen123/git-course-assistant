@@ -1,0 +1,2 @@
+# Giai đoạn 2 (Python Core) chỉ dùng thư viện chuẩn của Python 3.10+.
+# Các giai đoạn sau sẽ bổ sung (ví dụ openpyxl cho xuất Excel) và ghi rõ tại đây.
