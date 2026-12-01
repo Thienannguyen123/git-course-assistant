@@ -1,0 +1,15 @@
+# Bí mật và dữ liệu cá nhân - TUYỆT ĐỐI không commit
+.env
+*.pem
+*.key
+mapping.private.csv
+roster.csv
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+# Dữ liệu sinh ra khi chạy
+data/*.json
+!sample_data/*
