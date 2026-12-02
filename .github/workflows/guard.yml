@@ -1,0 +1,78 @@
+# repo-guard: kiểm tra tuân thủ quy định Git/GitHub khi push và khi có Pull Request.
+#
+# HAI JOB, HAI MỨC TIN CẬY (xem docs/github-setup.md, mục "Mô hình bảo mật"):
+#
+#  check-push  - chạy khi sinh viên push. Workflow chạy là bản nằm TRÊN NHÁNH ĐƯỢC PUSH, tức là sinh
+#                viên sửa được. Vì vậy job này KHÔNG được dùng bất kỳ bí mật nào: chỉ kiểm tra cục bộ
+#                (định dạng email, Conventional Commits, tên nhánh).
+#
+#  check-pr    - dùng pull_request_target: workflow VÀ mã repo_guard đều lấy từ nhánh ĐÍCH (main), sinh
+#                viên không sửa được. Mã của PR KHÔNG BAO GIỜ được checkout hay thực thi; lịch sử commit
+#                của PR chỉ được fetch để ĐỌC. Job này mới được dùng khóa HMAC (environment secret).
+#
+# KHÔNG đổi sang trigger pull_request cho job check-pr, và KHÔNG thêm bước checkout/chạy mã của PR.
+name: repo-guard
+
+on:
+  push:
+    branches: ["**"]
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+# Mặc định không cấp quyền nào; mỗi job tự khai báo quyền tối thiểu của mình.
+permissions: {}
+
+concurrency:
+  group: repo-guard-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  check-push:
+    name: check-push
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Kiểm tra phiên bản Python
+        run: python3 -c "import sys; assert sys.version_info >= (3, 10), sys.version"
+      - name: Kiểm tra commit và tên nhánh (chế độ cục bộ, không dùng bí mật)
+        run: python3 -m repo_guard ci --mode local
+
+  check-pr:
+    name: check-pr
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Khóa HMAC là environment secret của environment này, giới hạn chỉ nhánh main được dùng.
+    environment: repo-guard
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    steps:
+      # Mặc định của pull_request_target: checkout nhánh ĐÍCH (đáng tin cậy), không phải mã của PR.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Kiểm tra phiên bản Python
+        run: python3 -c "import sys; assert sys.version_info >= (3, 10), sys.version"
+      - name: Lấy lịch sử commit của PR (chỉ để đọc, không checkout)
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/head"
+      - name: Kiểm tra danh tính (HMAC), commit, tên nhánh; đặt trạng thái và bình luận trên PR
+        env:
+          REPO_GUARD_HMAC_KEY: ${{ secrets.REPO_GUARD_HMAC_KEY }}
+          ASSIGNED_GROUP_ID: ${{ vars.ASSIGNED_GROUP_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -m repo_guard ci --mode hmac

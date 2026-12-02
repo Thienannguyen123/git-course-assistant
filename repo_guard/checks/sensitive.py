@@ -12,6 +12,7 @@ from collections import Counter
 
 from ..config import Config
 from ..models import ERROR, Violation
+from ..utils import safe_shell_arg
 
 ALLOW_MARKER = "repo-guard: allow-secret"
 MAX_LINE_LEN = 2000
@@ -101,25 +102,26 @@ def check_staged_paths(paths: list[str], sizes: dict[str, int], cfg: Config) -> 
                 "Tên tệp cho thấy có thể chứa bí mật (khóa, mật khẩu, .env) hoặc dữ liệu cá nhân.",
                 "Bỏ tệp khỏi commit và thêm vào .gitignore. Nếu đã từng push lên GitHub, "
                 "phải thu hồi/đổi khóa vì lịch sử vẫn còn.",
-                f"git rm --cached \"{path}\"\necho \"{path.rsplit('/', 1)[-1]}\" >> .gitignore"))
+                f"git rm --cached \"{safe_shell_arg(path)}\"\n"
+                f"echo \"{safe_shell_arg(path.rsplit('/', 1)[-1])}\" >> .gitignore"))
         elif kind:
             junk.append(Violation(
                 "FILE_FORBIDDEN", ERROR, f"Tệp không hợp lệ: {path}",
                 "Tệp biên dịch/tạm/hệ thống không thuộc mã nguồn.",
                 "Bỏ tệp khỏi commit và thêm mẫu tương ứng vào .gitignore.",
-                f"git rm --cached \"{path}\""))
+                f"git rm --cached \"{safe_shell_arg(path)}\""))
         if sizes.get(path, 0) > limit:
             big.append(Violation(
                 "FILE_TOO_LARGE", ERROR,
                 f"Tệp quá lớn: {path} ({sizes[path] / 1024 / 1024:.1f} MB, tối đa {cfg.max_file_size_mb} MB)",
                 "Tệp lớn làm kho mã nguồn phình to và khó dọn khỏi lịch sử.",
                 "Không commit tệp này (hoặc dùng Git LFS nếu giảng viên cho phép).",
-                f"git rm --cached \"{path}\""))
+                f"git rm --cached \"{safe_shell_arg(path)}\""))
     dir_violations = [Violation(
         "FILE_FORBIDDEN", ERROR, f"Thư mục không được commit: {d}/ ({n} tệp)",
         "Thư mục sinh ra tự động (thư viện, bộ nhớ đệm, môi trường ảo), không thuộc mã nguồn.",
         "Bỏ thư mục khỏi commit và thêm vào .gitignore.",
-        f"git rm -r --cached {d}\necho \"{d}/\" >> .gitignore") for d, n in sorted(dirs.items())]
+        f"git rm -r --cached {safe_shell_arg(d)}\necho \"{safe_shell_arg(d)}/\" >> .gitignore") for d, n in sorted(dirs.items())]
     return (_cap(dir_violations, "FILE_FORBIDDEN", "thư mục")
             + _cap(secrets, "FILE_SECRET", "tệp")
             + _cap(junk, "FILE_FORBIDDEN", "tệp")

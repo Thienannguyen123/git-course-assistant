@@ -23,3 +23,22 @@ def use_utf8_streams() -> None:
             getattr(sys, name).reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):   # luồng không có reconfigure (None, đã bị thay thế...)
             pass
+
+
+_SAFE_ARG = None
+
+
+def safe_shell_arg(value: str, placeholder: str = "<tên-tệp>") -> str:
+    """Giá trị an toàn để chèn vào LỆNH GỢI Ý mà sinh viên sẽ sao chép.
+
+    Văn bản do người dùng/đồng đội nhập (tên tệp, nội dung commit...) có thể chứa $(...), dấu nháy,
+    dấu ';'... Nếu chèn nguyên văn vào ví dụ, việc sao chép-dán có thể thực thi lệnh ngoài ý muốn.
+    Giá trị chỉ gồm chữ/số (kể cả có dấu), khoảng trắng và . _ - / ( ) + , @ = % mới được giữ nguyên.
+    """
+    global _SAFE_ARG
+    if _SAFE_ARG is None:
+        import re
+        _SAFE_ARG = re.compile(r"^[\w ./()+,@=%-]+$")
+    if value and not value.startswith("-") and _SAFE_ARG.match(value):
+        return value
+    return placeholder

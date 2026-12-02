@@ -95,3 +95,10 @@ def test_parse_header():
 def test_multiple_errors_reported_together(cfg):
     got = codes("Feet: " + "a" * 80, cfg)
     assert "MSG_BAD_TYPE" in got and "MSG_TOO_LONG" in got
+
+
+@pytest.mark.parametrize("evil", ["$(touch pwned)", "`id`", '"; rm -rf ~; "', "a && b | c"])
+def test_suggested_commands_never_embed_user_text(evil, cfg):
+    """Ví dụ lệnh được sao chép-dán: không được chứa văn bản do người dùng nhập."""
+    for v in check_commit_message(f"Feet: {evil}", cfg):
+        assert evil not in v.example and "$(" not in v.example and "`" not in v.example

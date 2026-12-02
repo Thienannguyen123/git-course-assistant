@@ -87,7 +87,7 @@ def check_commit_message(message: str, cfg: Config, strip_comments: bool = False
             out.append(Violation(
                 "MSG_BAD_TYPE", ERROR, f"Type không hợp lệ: '{header['type']}'",
                 cause + hint, f"Chọn một type trong: {types_text}.",
-                f'git commit --amend -m "{guess[0] if guess else "feat"}: {header["description"] or "mo ta thay doi"}"'))
+                f'git commit --amend -m "{guess[0] if guess else "feat"}: mo ta thay doi"'))
         if not header["description"].strip():
             out.append(Violation(
                 "MSG_NO_DESCRIPTION", ERROR, "Thiếu phần mô tả (description)",

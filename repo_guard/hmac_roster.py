@@ -63,12 +63,12 @@ def generate_key() -> str:
     return secrets.token_hex(32)
 
 
-def get_key_from_env(env_var: str = KEY_ENV_VAR) -> bytes:
-    value = os.environ.get(env_var, "").strip()
+def get_key_from_env(env_var: str = KEY_ENV_VAR, environ=None) -> bytes:
+    value = (os.environ if environ is None else environ).get(env_var, "").strip()
     if not value:
         raise RosterError(
-            f"Thiếu biến môi trường {env_var}. Trên GitHub Actions hãy khai báo trong "
-            "Settings > Secrets and variables > Actions.")
+            f"Thiếu biến môi trường {env_var}. Trên GitHub Actions khóa phải nằm trong environment secret "
+            "của job (xem docs/github-setup.md); PR từ fork và job không gắn environment sẽ không nhận được khóa.")
     return validate_key(value)
 
 
