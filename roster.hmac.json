@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "algorithm": "HMAC-SHA256",
+  "entries": [
+    {
+      "hmac_email": "36766a40b803391233ef17b0a0e5ce3beaae5347ff75834311eb602ca92552f1",
+      "hmac_mssv": "5e717c3127e5b61e997a209c1523c438dc3930029ee9b34a9f4e8b39e4d9de91",
+      "group_id": "1"
+    }
+  ]
+}

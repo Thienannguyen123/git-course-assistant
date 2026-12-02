@@ -9,7 +9,7 @@ trong học phần lập trình. **Đang xây dựng theo từng giai đoạn.**
 |---|---|---|
 | 2 | Python Core (email/HMAC, Conventional Commits, tên nhánh, đọc git log) + unit test | Đã hoàn thành, đã kiểm thử cục bộ |
 | 3 | Git Hooks, `setup`/`uninstall`, kiểm tra file nhạy cảm | Đã hoàn thành, kiểm thử cục bộ trên Linux; **chưa xác nhận trên Windows** |
-| 4 | GitHub Actions, Secrets, Branch Protection, PR Bot | Chưa làm |
+| 4 | GitHub Actions, Secrets, Branch Protection, PR Bot | Mã và workflow đã viết, kiểm thử bằng GitHub **giả lập**; **chưa chạy trên GitHub thật** (xem `docs/github-setup.md`) |
 | 5 | Dashboard, thống kê, cảnh báo bất thường, xuất báo cáo | Chưa làm |
 | 6 | Kiểm thử tích hợp trên GitHub thật, tài liệu, kịch bản demo | Chưa làm |
 
@@ -52,12 +52,26 @@ python -m repo_guard uninstall    # gỡ (chỉ gỡ hook của repo-guard, khô
 Mục tiêu của đề cương là mỗi hook < 0,3 giây. Chạy `python scripts/bench_hooks.py` để đo trên máy của bạn;
 script tách riêng **chi phí nền** (khởi động `sh`, khởi động Python, tạo tiến trình `git`) khỏi mã của repo-guard.
 
-Đo thực tế trên máy Windows (Python 3.14.7), **trước khi tối ưu**: pre-commit 834 ms, commit-msg 386 ms, pre-push 430 ms
-(chưa đạt mục tiêu). Sau đó hook được tối ưu: nạp lười các module, `commit-msg`/`pre-push` không gọi git khi không cần,
-`pre-commit` gom các lệnh git độc lập chạy song song (3 đợt thay vì 7 lần nối tiếp). Số liệu sau tối ưu trên Windows:
-*chưa đo* (cập nhật tại đây sau khi chạy `bench_hooks.py`).
+Đo thực tế trên máy Windows (Python 3.14.7), sau khi tối ưu (trung vị, 20 lần):
+
+| Hook | Thời gian | Ghi chú |
+|---|---|---|
+| pre-commit (10 file) | ~1163 ms | 3 đợt gọi git |
+| commit-msg | ~409 ms | không gọi git |
+| pre-push | ~325 ms | không gọi git |
+
+Chi phí nền trên máy đó: khởi động `sh` 92 ms, khởi động Python 79 ms, nạp `repo_guard.hooks` thêm ~98 ms, mỗi lần tạo
+tiến trình `git` ~93 ms. Chỉ riêng `sh` + Python + 1 lần gọi git đã là ~264 ms, nên **mục tiêu < 0,3 giây của đề cương
+không đạt được cho `pre-commit` trên máy này** (và sát giới hạn với hai hook còn lại). Chạy 4 lệnh git song song
+(343 ms) nhanh hơn nối tiếp (502 ms) nên được giữ. Số đo dao động mạnh giữa các lần chạy trên máy Windows này.
 
 Hook đã cài bằng bản cũ vẫn chạy đúng, nhưng cần chạy lại `python -m repo_guard setup` để nhận script hook mới (nhanh hơn).
+
+## GitHub Actions và PR Bot
+
+Xem **`docs/github-setup.md`** (cấu hình Environment, secret, Ruleset, kịch bản kiểm thử trên GitHub thật).
+Lệnh chạy trong workflow: `python -m repo_guard ci --mode local|hmac` (đọc sự kiện từ biến môi trường của Actions).
+Bot chỉ giữ **một** bình luận trên mỗi PR (sửa tại chỗ, không spam) và đặt commit status `repo-guard`.
 
 ## Các lệnh hiện có
 

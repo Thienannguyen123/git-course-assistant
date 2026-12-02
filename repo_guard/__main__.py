@@ -10,7 +10,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import __version__, hmac_roster, hooks, render
+from . import __version__, ci, hmac_roster, hooks, render
 from .checker import check_commits, summarize
 from .checks.identity import VALID, classify_email
 from .checks.branch import check_branch_name
@@ -105,6 +105,10 @@ def _cmd_status(args) -> int:
     return 0
 
 
+def _cmd_ci(args) -> int:
+    return ci.run_ci(args.mode, args.roster, comment=not args.no_comment, status=not args.no_status)
+
+
 def _cmd_hook(args) -> int:
     return hooks.run_hook(args.name, args.hook_args)
 
@@ -149,6 +153,13 @@ def build_parser() -> argparse.ArgumentParser:
     st.set_defaults(func=_cmd_setup)
     sub.add_parser("uninstall", help="gỡ các Git Hooks của repo-guard").set_defaults(func=_cmd_uninstall)
     sub.add_parser("status", help="xem trạng thái cài đặt hook").set_defaults(func=_cmd_status)
+    cp = sub.add_parser("ci", help="chạy trong GitHub Actions (đọc sự kiện từ biến môi trường)")
+    cp.add_argument("--mode", choices=["hmac", "local"], required=True,
+                    help="hmac: đối chiếu danh sách lớp bằng khóa bí mật; local: chỉ kiểm tra định dạng")
+    cp.add_argument("--roster", default="roster.hmac.json")
+    cp.add_argument("--no-comment", action="store_true", help="không bình luận trên PR")
+    cp.add_argument("--no-status", action="store_true", help="không đặt trạng thái commit")
+    cp.set_defaults(func=_cmd_ci)
     hk = sub.add_parser("hook", help=argparse.SUPPRESS)
     hk.add_argument("name")
     hk.add_argument("hook_args", nargs=argparse.REMAINDER)

@@ -146,3 +146,12 @@ def test_project_itself_has_no_false_positives(cfg):
             if s.scan_line(line):
                 offenders.append(f"{path.relative_to(ROOT)}:{n}")
     assert offenders == []
+
+
+@pytest.mark.parametrize("name", ["$(touch x).pem", "a;b.pem", 'q".pem', "`id`.pem", "-rf.pem"])
+def test_suggested_commands_never_embed_dangerous_filenames(name, cfg):
+    from repo_guard.utils import safe_shell_arg
+    for v in s.check_staged_paths([name], {}, cfg):
+        assert not any(c in v.example for c in ("$(", "`", ";")) and "<tên-tệp>" in v.example
+    assert safe_shell_arg("tài liệu/báo cáo (1).md") == "tài liệu/báo cáo (1).md"
+    assert safe_shell_arg("") == "<tên-tệp>" and safe_shell_arg("--force") == "<tên-tệp>"
