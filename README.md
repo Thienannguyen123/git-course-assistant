@@ -10,7 +10,7 @@ trong học phần lập trình. **Đang xây dựng theo từng giai đoạn.**
 | 2 | Python Core (email/HMAC, Conventional Commits, tên nhánh, đọc git log) + unit test | Đã hoàn thành, đã kiểm thử cục bộ |
 | 3 | Git Hooks, `setup`/`uninstall`, kiểm tra file nhạy cảm | Đã hoàn thành, kiểm thử cục bộ trên Linux; **chưa xác nhận trên Windows** |
 | 4 | GitHub Actions, Secrets, Branch Protection, PR Bot | Mã và workflow đã viết, kiểm thử bằng GitHub **giả lập**; **chưa chạy trên GitHub thật** (xem `docs/github-setup.md`) |
-| 5 | Dashboard, thống kê, cảnh báo bất thường, xuất báo cáo | Chưa làm |
+| 5 | Dashboard, thống kê, cảnh báo bất thường, xuất báo cáo | **Tầng dữ liệu đã xong** (thu thập, thống kê, 4 quy tắc cảnh báo, xuất Excel/CSV, dữ liệu mẫu); giao diện web `dashboard/index.html` đã viết, **chưa được mở thử trong trình duyệt** |
 | 6 | Kiểm thử tích hợp trên GitHub thật, tài liệu, kịch bản demo | Chưa làm |
 
 Lưu ý: chưa có thành phần nào được chạy trên GitHub thật.
@@ -72,6 +72,20 @@ Hook đã cài bằng bản cũ vẫn chạy đúng, nhưng cần chạy lại `
 Xem **`docs/github-setup.md`** (cấu hình Environment, secret, Ruleset, kịch bản kiểm thử trên GitHub thật).
 Lệnh chạy trong workflow: `python -m repo_guard ci --mode local|hmac` (đọc sự kiện từ biến môi trường của Actions).
 Bot chỉ giữ **một** bình luận trên mỗi PR (sửa tại chỗ, không spam) và đặt commit status `repo-guard`.
+
+## Dashboard: dữ liệu, cảnh báo, báo cáo
+
+Xem **`docs/dashboard-data.md`**. Tóm tắt:
+
+```powershell
+python -m repo_guard demo-data                    # dữ liệu MẪU giả lập (sample_data/demo đã có sẵn một bản)
+python -m repo_guard collect                      # thu thập thật từ GitHub (cần REPO_GUARD_HMAC_KEY, GITHUB_TOKEN)
+python -m repo_guard report --out bao-cao.xlsx    # Excel (công thức) và/hoặc --csv-dir
+```
+
+Mở `dashboard/index.html` bằng trình duyệt (double-click); trang tự đọc `dashboard/data/data.js`, nếu chưa có thì dùng dữ liệu mẫu ở `sample_data/demo/`.
+
+Kịch bản demo trước giảng viên: **`docs/demo.md`**.
 
 ## Các lệnh hiện có
 

@@ -12,4 +12,8 @@ __pycache__/
 venv/
 # Dữ liệu sinh ra khi chạy
 data/*.json
+# Dữ liệu thật thu thập từ lớp (đã giả danh hóa nhưng vẫn là dữ liệu của sinh viên) và báo cáo xuất ra
+dashboard/data/
+dashboard.config.json
+bao-cao*.xlsx
 !sample_data/*

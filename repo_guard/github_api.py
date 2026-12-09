@@ -85,19 +85,28 @@ class GitHubClient:
         except ValueError:
             raise GitHubError(0, "phản hồi không phải JSON hợp lệ") from None
 
+    # ---------------- phân trang ----------------
+    def _paginate(self, path: str, query: dict | None = None, per_page: int = 100,
+                  max_pages: int = 10, strict: bool = False) -> list[dict]:
+        """Gom mọi trang theo header Link. strict=True: vượt max_pages thì BÁO LỖI thay vì cắt bớt im lặng
+        (dùng cho thống kê, nơi thiếu dữ liệu sẽ làm sai số liệu mà không ai biết)."""
+        out: list[dict] = []
+        for page in range(1, max_pages + 1):
+            data, headers = self._request("GET", path, query={**(query or {}), "per_page": per_page, "page": page})
+            if not isinstance(data, list):
+                raise GitHubError(0, "phản hồi danh sách không hợp lệ")
+            out += data
+            if 'rel="next"' not in headers.get("link", ""):
+                return out
+        if strict:
+            raise GitHubError(0, f"dữ liệu vượt giới hạn {max_pages} trang x {per_page} mục; "
+                                 "thu hẹp khoảng thời gian bằng 'since' hoặc tăng giới hạn")
+        return out
+
     # ---------------- bình luận ----------------
     def list_issue_comments(self, number: int, per_page: int = 100, max_pages: int = 10) -> list[dict]:
         """Mọi bình luận của PR/issue (PR dùng chung API bình luận với issue)."""
-        out: list[dict] = []
-        for page in range(1, max_pages + 1):
-            data, headers = self._request("GET", f"/repos/{self.repo}/issues/{int(number)}/comments",
-                                          query={"per_page": per_page, "page": page})
-            if not isinstance(data, list):
-                raise GitHubError(0, "phản hồi danh sách bình luận không hợp lệ")
-            out += data
-            if 'rel="next"' not in headers.get("link", ""):
-                break
-        return out
+        return self._paginate(f"/repos/{self.repo}/issues/{int(number)}/comments", None, per_page, max_pages)
 
     def create_issue_comment(self, number: int, body: str) -> dict:
         data, _ = self._request("POST", f"/repos/{self.repo}/issues/{int(number)}/comments", {"body": body})
@@ -123,3 +132,16 @@ class GitHubClient:
             body["target_url"] = target_url
         data, _ = self._request("POST", f"/repos/{self.repo}/statuses/{sha}", body)
         return data  # type: ignore[return-value]
+
+    # ---------------- dữ liệu cho Dashboard (chỉ đọc) ----------------
+    def list_repo_commits(self, since: str | None = None, per_page: int = 100, max_pages: int = 50) -> list[dict]:
+        """Commit của nhánh mặc định (API không liệt kê commit của mọi nhánh)."""
+        return self._paginate(f"/repos/{self.repo}/commits", {"since": since} if since else None,
+                              per_page, max_pages, strict=True)
+
+    def list_pulls(self, state: str = "all", per_page: int = 100, max_pages: int = 50) -> list[dict]:
+        return self._paginate(f"/repos/{self.repo}/pulls", {"state": state, "sort": "created", "direction": "asc"},
+                              per_page, max_pages, strict=True)
+
+    def list_pull_commits(self, number: int, per_page: int = 100, max_pages: int = 5) -> list[dict]:
+        return self._paginate(f"/repos/{self.repo}/pulls/{int(number)}/commits", None, per_page, max_pages, strict=True)
