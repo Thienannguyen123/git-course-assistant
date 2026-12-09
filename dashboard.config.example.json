@@ -1,0 +1,19 @@
+{
+  "roster": "roster.hmac.json",
+  "since": "2026-09-01",
+  "utc_offset_hours": 7,
+  "anomaly": {
+    "dominant_share": 0.6,
+    "min_total_commits": 10,
+    "inactive_days": 14,
+    "last_minute_hours": 24,
+    "last_minute_min_commits": 8,
+    "last_minute_share": 0.4,
+    "imbalance_ratio": 4.0
+  },
+  "repos": [
+    {"repo": "ten-to-chuc/g01-ten-du-an", "group_id": "G01", "deadline": "2026-12-20"},
+    {"repo": "ten-to-chuc/g02-ten-du-an", "group_id": "G02", "deadline": "2026-12-20"},
+    {"repo": "ten-to-chuc/g03-demo-offline", "group_id": "G03", "deadline": "2026-12-20", "path": "C:/duong-dan/ban-sao-cuc-bo"}
+  ]
+}

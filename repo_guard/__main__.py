@@ -10,11 +10,12 @@ import os
 import sys
 from pathlib import Path
 
-from . import __version__, ci, hmac_roster, hooks, render
+from . import __version__, ci, collect, demo_data, hmac_roster, hooks, render, report
 from .checker import check_commits, summarize
 from .checks.identity import VALID, classify_email
 from .checks.branch import check_branch_name
 from .checks.commit_message import check_commit_message
+from .analytics import DatasetError
 from .config import ConfigError, load_config
 from .gitlog import GitError, get_ident, range_args, read_commits
 from .hmac_roster import RosterError
@@ -109,6 +110,34 @@ def _cmd_ci(args) -> int:
     return ci.run_ci(args.mode, args.roster, comment=not args.no_comment, status=not args.no_status)
 
 
+def _cmd_collect(args) -> int:
+    return collect.run_collect(args.config_file, args.out, token_env=args.token_env)
+
+
+def _cmd_demo_data(args) -> int:
+    for p in demo_data.write_demo(args.out):
+        print(f"Đã ghi {p}")
+    print("Đây là dữ liệu MẪU giả lập, không có người thật.")
+    return 0
+
+
+def _cmd_report(args) -> int:
+    data = report.load_data(args.data)
+    view = report.make_view(data, args.repo, args.group, args.member, args.since, args.until)
+    labels = report.load_mapping(args.mapping) if args.mapping else None
+    if labels:
+        print("Lưu ý: báo cáo dùng tên thật từ bảng ánh xạ nên CHỨA THÔNG TIN CÁ NHÂN; không đưa lên GitHub.")
+    if not args.out and not args.csv_dir:
+        args.out = "bao-cao.xlsx"
+    if args.out:
+        print(f"Đã ghi {report.write_xlsx(data, view, args.out, labels)}")
+    if args.csv_dir:
+        for p in report.write_csv_dir(data, view, args.csv_dir, labels):
+            print(f"Đã ghi {p}")
+    print(f"Phạm vi: {len(view['commits'])} commit, {len(view['repos'])} repo.")
+    return 0
+
+
 def _cmd_hook(args) -> int:
     return hooks.run_hook(args.name, args.hook_args)
 
@@ -160,6 +189,22 @@ def build_parser() -> argparse.ArgumentParser:
     cp.add_argument("--no-comment", action="store_true", help="không bình luận trên PR")
     cp.add_argument("--no-status", action="store_true", help="không đặt trạng thái commit")
     cp.set_defaults(func=_cmd_ci)
+    co = sub.add_parser("collect", help="thu thập dữ liệu từ GitHub/bản sao Git cho Dashboard (máy giảng viên)")
+    co.add_argument("--config-file", "--config", dest="config_file", default="dashboard.config.json")
+    co.add_argument("--out", default="dashboard/data")
+    co.add_argument("--token-env", default="GITHUB_TOKEN", help="tên biến môi trường chứa token đọc repo")
+    co.set_defaults(func=_cmd_collect)
+    dd = sub.add_parser("demo-data", help="sinh dữ liệu MẪU giả lập để trình diễn Dashboard")
+    dd.add_argument("--out", default="dashboard/data")
+    dd.set_defaults(func=_cmd_demo_data)
+    rp = sub.add_parser("report", help="xuất báo cáo Excel/CSV từ dữ liệu Dashboard")
+    rp.add_argument("--data", default="dashboard/data/data.json")
+    rp.add_argument("--out", help="file .xlsx đầu ra (mặc định bao-cao.xlsx nếu không có --csv-dir)")
+    rp.add_argument("--csv-dir", help="thư mục xuất các file CSV")
+    rp.add_argument("--repo"); rp.add_argument("--group"); rp.add_argument("--member")
+    rp.add_argument("--since", help="YYYY-MM-DD"); rp.add_argument("--until", help="YYYY-MM-DD")
+    rp.add_argument("--mapping", help="mapping.private.csv: thay mã giả danh bằng tên thật (báo cáo sẽ chứa dữ liệu cá nhân)")
+    rp.set_defaults(func=_cmd_report)
     hk = sub.add_parser("hook", help=argparse.SUPPRESS)
     hk.add_argument("name")
     hk.add_argument("hook_args", nargs=argparse.REMAINDER)
@@ -172,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (ConfigError, RosterError, GitError, hooks.HookError) as exc:
+    except (ConfigError, RosterError, GitError, hooks.HookError, DatasetError) as exc:
         print(f"Lỗi: {exc}", file=sys.stderr)
         return 2
 

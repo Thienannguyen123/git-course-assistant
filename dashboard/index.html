@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>repo-guard Dashboard</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--tx:#1d2733;--mu:#5d6b7a;--bd:#dde3ea;--ac:#2456c5;--ok:#1f8a4c;--bad:#c93a3a;--wn:#b7791f}
+@media(prefers-color-scheme:dark){:root{--bg:#141a22;--card:#1d2631;--tx:#e6ebf1;--mu:#9aa8b8;--bd:#2c3846;--ac:#7aa2ff;--ok:#4cc17f;--bad:#ff7a7a;--wn:#e6b34f}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 Arial,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
+aside{width:210px;background:var(--card);border-right:1px solid var(--bd);padding:16px;position:sticky;top:0;height:100vh}
+aside h1{font-size:18px;margin:0 0 16px}nav a{display:block;padding:8px 10px;border-radius:6px;cursor:pointer;color:var(--tx)}
+nav a.on{background:var(--ac);color:#fff}#meta{font-size:12px;color:var(--mu);margin-top:16px}
+main{flex:1;padding:18px;min-width:0}.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:14px}
+#banner div{padding:10px 14px;border-radius:8px;margin-bottom:10px}.b-demo{background:#fff3cd;color:#664d03}.b-err{background:#fde2e2;color:#7a1f1f}
+#filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}#filters label{font-size:12px;color:var(--mu);display:flex;flex-direction:column;gap:2px}
+select,input,button{font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx)}button{cursor:pointer;background:var(--ac);color:#fff;border:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.k{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px}
+.k b{display:block;font-size:24px}.k span{font-size:12px;color:var(--mu)}.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+h2{font-size:15px;margin:0 0 10px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd)}
+.tw{overflow-x:auto}.bar{display:flex;height:14px;background:var(--bd);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%}
+.ok{background:var(--ok)}.bd{background:var(--bad)}.tag{padding:1px 8px;border-radius:10px;font-size:12px;color:#fff}.t-ok{background:var(--ok)}.t-bad{background:var(--bad)}.t-wn{background:var(--wn)}
+.row{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;margin:4px 0;font-size:12px}.mu{color:var(--mu);font-size:12px}
+.heat td{padding:0;width:16px;height:16px;border:1px solid var(--card)}.heat th{font-size:11px;padding:2px 6px;white-space:nowrap}
+.warn{border-left:4px solid var(--wn)}.hid{display:none}
+@media(max-width:760px){body{display:block}aside{width:auto;height:auto;position:static}.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside>
+<h1>repo-guard</h1>
+<nav><a data-v="ov" class="on">Tổng quan</a><a data-v="vi">Vi phạm</a><a data-v="an">Cảnh báo bất thường</a><a data-v="dt">Dữ liệu</a></nav>
+<p id="meta"></p>
+</aside>
+<main>
+<div id="banner"></div>
+<div class="card" id="filters">
+<label>Repository<select id="fr"></select></label><label>Nhóm<select id="fg"></select></label>
+<label>Thành viên<select id="fm"></select></label><label>Từ ngày<input type="date" id="fs"></label>
+<label>Đến ngày<input type="date" id="fu"></label><button id="reset">Đặt lại</button>
+</div>
+
+<section id="v-ov">
+<div class="cards" id="cards"></div><p></p>
+<div class="g2"><div class="card"><h2>Số commit theo thành viên</h2><div id="cm"></div></div>
+<div class="card"><h2>Số commit theo tuần</h2><div id="cw"></div></div></div>
+<div class="card"><h2>Hoạt động của thành viên theo tuần</h2><div class="tw" id="heat"></div></div>
+<div class="card"><h2>Vi phạm theo loại</h2><div id="vc"></div></div>
+</section>
+
+<section id="v-vi" class="hid"><div class="card"><h2>Danh sách vi phạm và cảnh báo <button id="exp" style="float:right">Xuất CSV</button></h2>
+<div class="tw" id="vt"></div></div></section>
+
+<section id="v-an" class="hid"><div class="card warn"><b id="note"></b></div><div id="al"></div><div id="ce"></div></section>
+
+<section id="v-dt" class="hid"><div class="card"><h2>Tải dữ liệu</h2>
+<p class="mu">Mặc định trang tự đọc <code>data/data.js</code> (do <code>collect</code> tạo) rồi đến dữ liệu mẫu. Hoặc chọn thủ công:</p>
+<label>File data.json <input type="file" id="fd" accept=".json"></label></div>
+<div class="card"><h2>Hiện tên thật (chỉ trên máy bạn)</h2>
+<p class="mu">Chọn <code>mapping.private.csv</code> của giảng viên. File được đọc ngay trong trình duyệt, <b>không tải lên đâu cả</b>. Tên chỉ hiển thị, không lưu lại.</p>
+<label><input type="file" id="fmap" accept=".csv"></label> <span id="mapst" class="mu"></span></div></section>
+</main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D=null,MAP={},V=null;const nm=m=>MAP[m]||m,pct=x=>x==null?"–":(x*100).toFixed(1)+"%";
+const MS=864e5,off=()=>(D.utc_offset_hours??7)*36e5;
+function err(t){$("#banner").innerHTML=`<div class="b-err">${esc(t)}</div>`}
+function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function boot(){for(const p of["data/data.js","../sample_data/demo/data.js"]){try{await loadJs(p);if(window.REPO_GUARD_DATA)return setData(window.REPO_GUARD_DATA)}catch(e){}}
+ err("Chưa có dữ liệu. Chạy 'python -m repo_guard collect' (hoặc 'demo-data') rồi tải lại trang, hoặc chọn file ở mục Dữ liệu.")}
+function setData(d){
+ if(!d||d.schema!==1||!["repos","commits","violations","pull_requests"].every(k=>Array.isArray(d[k])))return err("File không phải dữ liệu repo-guard (schema 1).");
+ D=d;$("#banner").innerHTML=d.source==="demo"?'<div class="b-demo"><b>DỮ LIỆU MẪU</b> giả lập, không có người thật.</div>':"";
+ $("#meta").textContent=`Nguồn: ${d.source} · ${d.generated_at}`;
+ const opt=(a,all)=>`<option value="">${all}</option>`+a.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("");
+ $("#fr").innerHTML=opt(d.repos.map(r=>[r.repo,r.repo]),"Tất cả");
+ $("#fg").innerHTML=opt([...new Set(d.repos.map(r=>r.group_id))].sort().map(g=>[g,g]),"Tất cả");
+ fillMembers();render()}
+function fillMembers(){const ms=new Set();D.repos.forEach(r=>r.members.forEach(m=>ms.add(m)));D.commits.forEach(c=>ms.add(c.member));
+ const cur=$("#fm").value;$("#fm").innerHTML=`<option value="">Tất cả</option>`+[...ms].sort((a,b)=>nm(a).localeCompare(nm(b))).map(m=>`<option value="${esc(m)}">${esc(nm(m))}</option>`).join("");$("#fm").value=cur}
+function view(){
+ const r=$("#fr").value,g=$("#fg").value,m=$("#fm").value,s=$("#fs").value,u=$("#fu").value,o=off();
+ const lo=s?Date.parse(s+"T00:00:00Z")-o:-Infinity,hi=u?Date.parse(u+"T23:59:59Z")-o:Infinity;
+ const repos=D.repos.filter(x=>(!r||x.repo===r)&&(!g||x.group_id===g)),names=new Set(repos.map(x=>x.repo));
+ const T=iso=>{const t=Date.parse(iso);return t>=lo&&t<=hi};
+ return{m,repos,names,commits:D.commits.filter(c=>names.has(c.repo)&&(!m||c.member===m)&&T(c.date)),
+  vio:D.violations.filter(v=>names.has(v.repo)&&(!m||v.member===m)&&T(v.date)),prs:D.pull_requests.filter(p=>names.has(p.repo)&&T(p.created))}}
+function weeks(a){if(!a.length)return[];const s=a.map(c=>c.week).sort(),out=[];
+ for(let t=Date.parse(s[0]+"T00:00:00Z");t<=Date.parse(s[s.length-1]+"T00:00:00Z");t+=7*MS)out.push(new Date(t).toISOString().slice(0,10));return out}
+function render(){
+ if(!D)return;V=view();const c=V.commits,ok=c.filter(x=>x.valid).length,roster=new Set(V.repos.flatMap(r=>r.members));
+ const K=[["Tổng số commit",c.length],["Tổng số thành viên",V.m?1:roster.size],["Tổng số Pull Request",V.prs.length],["Commit hợp lệ",ok],
+  ["Commit vi phạm",c.length-ok],["Tỷ lệ tuân thủ",pct(c.length?ok/c.length:null)],["Commit ngoài danh sách lớp",c.filter(x=>x.member==="unlisted").length]];
+ $("#cards").innerHTML=K.map(k=>`<div class="k"><b>${esc(k[1])}</b><span>${esc(k[0])}</span></div>`).join("");
+ const pm={};c.forEach(x=>{const p=pm[x.member]??={n:0,ok:0};p.n++;p.ok+=x.valid});if(!V.m)roster.forEach(m=>pm[m]??={n:0,ok:0});
+ const rows=Object.entries(pm).sort((a,b)=>b[1].n-a[1].n),mx=Math.max(1,...rows.map(r=>r[1].n));
+ $("#cm").innerHTML=rows.length?rows.map(([m,p])=>`<div class="row"><span title="${esc(nm(m))}">${esc(nm(m))}</span><div class="bar" style="width:${p.n/mx*100}%"><i class="ok" style="width:${p.ok/p.n*100||0}%"></i><i class="bd" style="width:${(p.n-p.ok)/p.n*100||0}%"></i></div><b>${p.n}</b></div>`).join("")+'<p class="mu">Xanh: hợp lệ · Đỏ: vi phạm</p>':'<p class="mu">Không có dữ liệu.</p>';
+ const W=weeks(c),pw={};c.forEach(x=>{(pw[x.week]??={n:0,ok:0}).n++;pw[x.week].ok+=x.valid});const wm=Math.max(1,...Object.values(pw).map(p=>p.n)),bw=Math.max(6,Math.min(26,560/Math.max(1,W.length)-2));
+ $("#cw").innerHTML=W.length?`<div class="tw"><svg width="${W.length*(bw+2)+4}" height="150" role="img" aria-label="Commit theo tuần">${W.map((w,i)=>{const p=pw[w]||{n:0,ok:0},h=p.n/wm*110,hb=(p.n-p.ok)/wm*110,x=i*(bw+2)+2;
+  return`<g><title>${esc(w)}: ${p.n} commit (${p.n-p.ok} vi phạm)</title><rect x="${x}" y="${120-h}" width="${bw}" height="${h-hb}" fill="var(--ok)"/><rect x="${x}" y="${120-hb}" width="${bw}" height="${hb}" fill="var(--bad)"/>${W.length<=30?`<text x="${x}" y="136" font-size="8" fill="var(--mu)" transform="rotate(60 ${x} 136)">${esc(w.slice(5))}</text>`:""}</g>`}).join("")}</svg></div>`:'<p class="mu">Không có dữ liệu.</p>';
+ const cell={};c.forEach(x=>{(cell[x.member]??={})[x.week]=(cell[x.member]?.[x.week]||0)+1});const hm=Math.max(1,...Object.values(cell).flatMap(o=>Object.values(o)));
+ $("#heat").innerHTML=W.length?`<table class="heat"><tr><th></th>${W.map(w=>`<th>${esc(w.slice(5))}</th>`).join("")}</tr>${rows.map(([m])=>`<tr><th>${esc(nm(m))}</th>${W.map(w=>{const n=cell[m]?.[w]||0;return`<td title="${esc(nm(m))} · ${esc(w)}: ${n}" style="background:${n?`color-mix(in srgb,var(--ac) ${20+n/hm*80}%,transparent)`:"var(--bd)"}"></td>`}).join("")}</tr>`).join("")}</table>`:'<p class="mu">Không có dữ liệu.</p>';
+ const vc={};V.vio.forEach(v=>(vc[v.code]??={n:0,m:v.message}).n++);
+ $("#vc").innerHTML=Object.keys(vc).length?`<table><tr><th>Mã</th><th>Mô tả</th><th>Số lượng</th></tr>${Object.entries(vc).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v.m)}</td><td>${v.n}</td></tr>`).join("")}</table>`:'<p class="mu">Không có vi phạm. 🎉</p>';
+ const fd=t=>new Date(Date.parse(t)+off()).toISOString().slice(0,16).replace("T"," ");
+ $("#vt").innerHTML=V.vio.length?`<table><tr><th>Ngày</th><th>Repo</th><th>SHA</th><th>Thành viên</th><th>Mã</th><th>Mức độ</th><th>Mô tả</th></tr>${V.vio.slice(-400).reverse().map(v=>`<tr><td>${fd(v.date)}</td><td>${esc(v.repo)}</td><td>${esc(v.sha)}</td><td>${esc(nm(v.member))}</td><td>${esc(v.code)}</td><td><span class="tag ${v.severity==="error"?"t-bad":"t-wn"}">${v.severity==="error"?"Vi phạm":"Cảnh báo"}</span></td><td>${esc(v.message)}</td></tr>`).join("")}</table>${V.vio.length>400?`<p class="mu">Hiển thị 400/${V.vio.length} dòng mới nhất; xuất CSV để lấy đủ.</p>`:""}`:'<p class="mu">Không có vi phạm trong phạm vi đã lọc.</p>';
+ $("#note").textContent=D.anomaly_note||"";
+ const an=(D.anomalies||[]).filter(a=>V.names.has(a.repo)&&(!V.m||!a.member||a.member===V.m));
+ const sub=t=>Object.keys(MAP).reduce((s,k)=>s.split(k).join(MAP[k]),t);
+ $("#al").innerHTML=an.length?an.map(a=>`<div class="card warn"><span class="tag t-wn">Cảnh báo</span> <b>${esc(a.rule_label)}</b> <span class="mu">${esc(a.repo)} · ${esc(a.group_id)}</span><p>${esc(sub(a.message))}</p></div>`).join(""):'<div class="card">Không có cảnh báo bất thường trong phạm vi đã lọc.</div>';
+ $("#ce").innerHTML=(D.collect_errors||[]).map(e=>`<div class="card" style="border-left:4px solid var(--bad)"><b>Lỗi thu thập:</b> ${esc(e.repo)}<p>${esc(e.message)}</p></div>`).join("")}
+function csvCell(v){v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return/[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}
+$("#exp").onclick=()=>{if(!V)return;const h=["Ngày (UTC)","Repo","SHA","Thành viên","Mã lỗi","Mức độ","Mô tả"];
+ const t=[h,...V.vio.map(v=>[v.date,v.repo,v.sha,nm(v.member),v.code,v.severity,v.message])].map(r=>r.map(csvCell).join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv;charset=utf-8"}));a.download="vi-pham.csv";a.click();URL.revokeObjectURL(a.href)};
+function parseCsv(t){const rows=[];let r=[],f="",q=false;t=t.replace(/^\ufeff/,"");
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"){r.push(f.replace(/\r$/,""));rows.push(r);r=[];f=""}else f+=c}
+ if(f||r.length){r.push(f);rows.push(r)}return rows}
+$("#fmap").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{
+ try{const [h,...rows]=parseCsv(rd.result),i=h.indexOf("hmac_mssv"),n=h.indexOf("name"),s=h.indexOf("mssv");if(i<0||n<0||s<0)throw 0;
+  MAP={};rows.forEach(r=>{if(r[i])MAP["SV-"+r[i].slice(0,8)]=`${r[n]} (${r[s]})`});$("#mapst").textContent=`Đã nạp ${Object.keys(MAP).length} thành viên.`;fillMembers();render()}
+ catch(_){MAP={};$("#mapst").textContent="File không đúng định dạng (cần cột hmac_mssv, mssv, name)."}};rd.readAsText(f,"utf-8")};
+$("#fd").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{setData(JSON.parse(rd.result))}catch(_){err("Không đọc được file: không phải JSON hợp lệ.")}};rd.readAsText(f,"utf-8")};
+["fr","fg","fm","fs","fu"].forEach(id=>$("#"+id).onchange=render);
+$("#reset").onclick=()=>{["fr","fg","fm","fs","fu"].forEach(id=>$("#"+id).value="");render()};
+document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>{document.querySelectorAll("nav a").forEach(x=>x.classList.toggle("on",x===a));
+ ["ov","vi","an","dt"].forEach(v=>$("#v-"+v).classList.toggle("hid",v!==a.dataset.v));$("#filters").classList.toggle("hid",a.dataset.v==="dt")});
+boot();
+</script>
+</body>
+</html>

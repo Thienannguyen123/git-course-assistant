@@ -17,6 +17,9 @@ class FakeGitHub:
         self.comments: dict[int, list[dict]] = {}
         self.statuses: list[dict] = []
         self.requests: list[tuple[str, str]] = []
+        self.queries: list[tuple[str, str]] = []     # (đường dẫn, chuỗi truy vấn) để kiểm tra tham số gửi lên
+        self.repos: dict[str, dict] = {}        # 'org/g01' -> {'commits': [...], 'pulls': [...], 'pull_commits': {n: [...]}}
+        self.repo_fail: dict[str, tuple[int, str]] = {}   # repo -> (status, message)
         self.fail: dict[str, tuple[int, str]] = {}   # "create_comment" -> (403, "Resource not accessible...")
         self._next_id = 1000
         self._lock = threading.Lock()
@@ -40,6 +43,7 @@ class FakeGitHub:
                 with outer._lock:
                     path, _, query = self.path.partition("?")
                     outer.requests.append((method, path))
+                    outer.queries.append((path, query))
                     if self.headers.get("Authorization") != f"Bearer {outer.token}":
                         return self._send(401, {"message": "Bad credentials"})
                     length = int(self.headers.get("Content-Length") or 0)
@@ -65,6 +69,29 @@ class FakeGitHub:
                         c = {"id": outer._next_id, "body": body["body"], "user": BOT}
                         outer.comments.setdefault(int(m.group(1)), []).append(c)
                         return self._send(201, c)
+                    m = re.fullmatch(r"/repos/([^/]+/[^/]+)/(commits|pulls|pulls/(\d+)/commits)", path)
+                    if m and method == "GET":
+                        name = m.group(1)
+                        if name in outer.repo_fail:
+                            code, msg = outer.repo_fail[name]
+                            return self._send(code, {"message": msg})
+                        repo = outer.repos.get(name)
+                        if repo is None:
+                            return self._send(404, {"message": "Not Found"})
+                        q = dict(p.split("=", 1) for p in query.split("&") if p)
+                        if m.group(3):
+                            items = repo["pull_commits"].get(int(m.group(3)), [])
+                        elif m.group(2) == "commits":
+                            items = repo["commits"]
+                            if q.get("since"):
+                                since = q["since"].replace("%3A", ":")
+                                items = [c for c in items if c["commit"]["author"]["date"] >= since]
+                        else:
+                            items = [p for p in repo["pulls"] if q.get("state", "open") in ("all", p["state"])]
+                        per = min(int(q.get("per_page", 30)), outer.page_cap)
+                        page = int(q.get("page", 1))
+                        link = {"Link": f'<http://x/?page={page + 1}>; rel="next"'} if page * per < len(items) else {}
+                        return self._send(200, items[(page - 1) * per: page * per], link)
                     m = re.fullmatch(rf"/repos/{r}/issues/comments/(\d+)", path)
                     if m:
                         cid = int(m.group(1))
@@ -115,3 +142,15 @@ class FakeGitHub:
 
     def bot_comments(self, number):
         return [c for c in self.comments.get(number, []) if c["user"]["type"] == "Bot"]
+
+
+def api_commit(sha, email, date, message, parents=("p",), committer_email=None, name="N"):
+    """Đối tượng commit đúng hình dạng của GET /repos/{r}/commits."""
+    return {"sha": sha, "parents": [{"sha": p} for p in parents],
+            "commit": {"message": message,
+                       "author": {"name": name, "email": email, "date": date},
+                       "committer": {"name": name, "email": committer_email or email, "date": date}}}
+
+
+def api_pull(number, state="open", created="2026-09-02T00:00:00Z", merged=None):
+    return {"number": number, "state": state, "created_at": created, "merged_at": merged, "closed_at": merged}
