@@ -241,3 +241,23 @@ Lịch sử chạy GitHub Actions: [Xem các lượt chạy](https://github.com/
 | Giai đoạn 6 | Kiểm thử GitHub thật và hoàn thiện tài liệu, demo | Chưa thực hiện |
 
 **Repo Guard đang được phát triển theo từng giai đoạn. Các chức năng chưa được kiểm thử trên môi trường thực tế sẽ được ghi nhận rõ ràng, không xem kết quả giả lập là kết quả triển khai thực tế.**
+
+## Kết quả chạy trên GitHub thật
+
+Kho: https://github.com/Thienannguyen123/git-course-assistant
+
+| Sự kiện / commit | Kết quả | Ghi chú | Lượt chạy |
+|---|---|---|---|
+| push `main`, 12d55f8 | Đỏ | check-push: ID_EMAIL_FORMAT (commit 07b6c80 dùng email cá nhân) | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/46877818601 |
+| push nhánh feature/update-giai-doan-5, 1f7b1d7 | Đỏ | check-push: ID_EMAIL_FORMAT | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48308633481 |
+| Pull Request, 1f7b1d7 | Startup failure | check-pr: GitHub chặn pull_request_target trên kho public (chưa có Actions policy) | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48308708699 |
+| push `main`, 3f6a863 | Đỏ | check-push: ID_EMAIL_FORMAT | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48308772747 |
+| push nhánh, e04676d | Xanh | 1 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48469237462 |
+| push nhánh, bd73863 | Xanh | 1 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470423383 |
+| Pull Request, bd73863 | Startup failure | check-pr: cùng lỗi chính sách pull_request_target | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470515404 |
+| push `main`, 257deb8 | Xanh | 2 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470564962 |
+
+Nhận xét: `check-push` đã chạy thật trên GitHub và phát hiện đúng lỗi email, rồi chuyển xanh sau khi
+sửa email. `check-pr` (đối chiếu HMAC, bình luận PR) **chưa được kiểm chứng**, vì GitHub chặn sự kiện
+`pull_request_target` trên kho public khi chưa có Actions policy cho phép. Các mục kiểm thử còn lại
+trong `docs/github-setup.md` (mục 7) chưa thực hiện.
