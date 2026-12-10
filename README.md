@@ -109,20 +109,21 @@ Mã thoát: `0` đạt, `1` có vi phạm, `2` lỗi sử dụng/cấu hình.
 - Khóa HMAC chỉ nằm trong GitHub Secrets, không bao giờ trong repo hay máy sinh viên.
 - `mapping.private.csv` (HMAC(MSSV) -> thông tin thật) chỉ giữ trên máy giảng viên.
 - Dữ liệu trong `sample_data/` và test là dữ liệu giả.
+
 ## Kết quả chạy trên GitHub thật
 
 Kho: https://github.com/Thienannguyen123/git-course-assistant
 
-| Ngày | Sự kiện / commit | Kết quả | Ghi chú | Lượt chạy |
-|---|---|---|---|---|
-| [dd/mm] | push `main`, 12d55f8 | Đỏ | check-push: ID_EMAIL_FORMAT (commit 07b6c80 dùng email cá nhân) | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/46877818601 |
-| [dd/mm] | push nhánh feature/update-giai-doan-5, 1f7b1d7 | Đỏ | check-push: ID_EMAIL_FORMAT | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48308633481 |
-| [dd/mm] | Pull Request, 1f7b1d7 | Startup failure | check-pr: GitHub chặn pull_request_target trên kho public (chưa có Actions policy) | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48308708699 |
-| [dd/mm] | push `main`, 3f6a863 | Đỏ | check-push: ID_EMAIL_FORMAT | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48308772747 |
-| [dd/mm] | push nhánh, e04676d | Xanh | 1 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48469237462 |
-| [dd/mm] | push nhánh, bd73863 | Xanh | 1 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470423383 |
-| [dd/mm] | Pull Request, bd73863 | Startup failure | check-pr: cùng lỗi chính sách pull_request_target | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470515404 |
-| [dd/mm] | push `main`, 257deb8 | Xanh | 2 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470564962 |
+| Sự kiện / commit | Kết quả | Ghi chú | Lượt chạy |
+|---|---|---|---|
+| push `main`, 12d55f8 | Đỏ | check-push: ID_EMAIL_FORMAT (commit 07b6c80 dùng email cá nhân) | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/46877818601 |
+| push nhánh feature/update-giai-doan-5, 1f7b1d7 | Đỏ | check-push: ID_EMAIL_FORMAT | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48308633481 |
+| Pull Request, 1f7b1d7 | Startup failure | check-pr: GitHub chặn pull_request_target trên kho public (chưa có Actions policy) | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48308708699 |
+| push `main`, 3f6a863 | Đỏ | check-push: ID_EMAIL_FORMAT | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48308772747 |
+| push nhánh, e04676d | Xanh | 1 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48469237462 |
+| push nhánh, bd73863 | Xanh | 1 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470423383 |
+| Pull Request, bd73863 | Startup failure | check-pr: cùng lỗi chính sách pull_request_target | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470515404 |
+| push `main`, 257deb8 | Xanh | 2 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470564962 |
 
 Nhận xét: `check-push` đã chạy thật trên GitHub và phát hiện đúng lỗi email, rồi chuyển xanh sau khi
 sửa email. `check-pr` (đối chiếu HMAC, bình luận PR) **chưa được kiểm chứng**, vì GitHub chặn sự kiện
