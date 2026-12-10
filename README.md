@@ -256,6 +256,10 @@ Kho: https://github.com/Thienannguyen123/git-course-assistant
 | push nhánh, bd73863 | Xanh | 1 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470423383 |
 | Pull Request, bd73863 | Startup failure | check-pr: cùng lỗi chính sách pull_request_target | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470515404 |
 | push `main`, 257deb8 | Xanh | 2 commit, 0 lỗi | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48470564962 |
+| push main #13, f875f47 | Xanh | Merge pull request #5 from Thienannguyen123/docs/ket-qua-github | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48487683014 |
+| push bugfix/ep-xuong-dong-lf #14, ece8476 | Xanh | fix(config): ép xuống dòng LF cho file workflow trên Windows | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48489019234 |
+| pull_request_target bugfix/ep-xuong-dong-lf #15, ece8476 | Startup failure | repo-guard | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48489254501 |
+| push main #16, 8072f95 | Xanh | Merge pull request #6 from Thienannguyen123/bugfix/ep-xuong-dong-lf | https://github.com/Thienannguyen123/git-course-assistant/actions/runs/48489278034 |
 
 Nhận xét: `check-push` đã chạy thật trên GitHub và phát hiện đúng lỗi email, rồi chuyển xanh sau khi
 sửa email. `check-pr` (đối chiếu HMAC, bình luận PR) **chưa được kiểm chứng**, vì GitHub chặn sự kiện
