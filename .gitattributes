@@ -1,0 +1,2 @@
+# Ép file workflow dùng LF để test_workflow_file_is_utf8_lf chạy đúng trên Windows
+.github/workflows/*.yml text eol=lf
